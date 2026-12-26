@@ -26,6 +26,9 @@ app.use(
 );
 
 // 3. Read JSON / form data (size-limited for safety)
+// Document uploads are sent as JSON with the file inside (base64), so they need a bigger limit.
+// This must come before the general limit below, which then skips these requests.
+app.use('/api/documents', express.json({ limit: '8mb' }));
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 

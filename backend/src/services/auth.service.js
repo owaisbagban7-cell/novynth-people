@@ -25,7 +25,7 @@ async function registerUser(data) {
       lastName: data.lastName,
       email: data.email.toLowerCase(),
       passwordHash,
-      role: data.role || 'EMPLOYEE',
+      role: 'EMPLOYEE', // always EMPLOYEE; admin roles cannot be chosen at sign-up
     },
   });
 

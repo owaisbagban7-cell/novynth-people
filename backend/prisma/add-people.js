@@ -35,7 +35,7 @@ const people = [
     phone: '+91 00000 00002', // placeholder
     department: 'Executive',
     jobTitle: 'CEO',
-    role: 'HR_ADMIN',
+    role: 'SUPER_ADMIN', // Super Admin: admin access plus the Audit Log
   },
   {
     firstName: 'Owais',

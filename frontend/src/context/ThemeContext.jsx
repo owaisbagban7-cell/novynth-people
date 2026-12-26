@@ -6,7 +6,8 @@ import { createContext, useContext, useEffect, useState } from 'react';
 const ThemeContext = createContext(null);
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => localStorage.getItem('novynth_theme') || 'dark');
+  // Light is the default. The choice is remembered in the browser.
+  const [theme, setTheme] = useState(() => localStorage.getItem('novynth_theme') || 'light');
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;

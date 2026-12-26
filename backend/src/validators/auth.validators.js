@@ -8,7 +8,7 @@ const registerSchema = z.object({
   lastName: z.string().min(1, 'Last name is required').max(50),
   email: z.string().email('Invalid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
-  role: z.enum(['SUPER_ADMIN', 'HR_ADMIN', 'EMPLOYEE']).optional(),
+  // Public sign-up can never choose a role. Admin roles are assigned by the team, not by visitors.
 });
 
 const loginSchema = z.object({

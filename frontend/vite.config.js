@@ -10,6 +10,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    // Lets the temporary public link (trycloudflare.com) reach the dev server
+    allowedHosts: ['.trycloudflare.com', 'localhost'],
     proxy: {
       '/api': 'http://localhost:4000',
     },

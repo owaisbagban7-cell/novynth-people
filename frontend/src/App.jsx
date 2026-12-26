@@ -12,6 +12,10 @@ import AttendancePage from './pages/AttendancePage.jsx';
 import LeavePage from './pages/LeavePage.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
 import AuditPage from './pages/AuditPage.jsx';
+import AnnouncementsPage from './pages/AnnouncementsPage.jsx';
+import CalendarPage from './pages/CalendarPage.jsx';
+import DocumentsPage from './pages/DocumentsPage.jsx';
+import ReportsPage from './pages/ReportsPage.jsx';
 
 const ADMIN = ['SUPER_ADMIN', 'HR_ADMIN'];
 
@@ -33,6 +37,10 @@ export default function App() {
         <Route path="departments" element={<DepartmentsPage />} />
         <Route path="attendance" element={<AttendancePage />} />
         <Route path="leaves" element={<LeavePage />} />
+        <Route path="announcements" element={<AnnouncementsPage />} />
+        <Route path="calendar" element={<CalendarPage />} />
+        <Route path="documents" element={<DocumentsPage />} />
+        <Route path="reports" element={<ProtectedRoute roles={ADMIN}><ReportsPage /></ProtectedRoute>} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="audit" element={<ProtectedRoute roles={['SUPER_ADMIN']}><AuditPage /></ProtectedRoute>} />
       </Route>

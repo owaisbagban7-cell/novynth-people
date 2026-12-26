@@ -13,6 +13,10 @@ const leaveRoutes = require('./leave.routes');
 const notificationRoutes = require('./notification.routes');
 const analyticsRoutes = require('./analytics.routes');
 const auditLogRoutes = require('./auditLog.routes');
+const announcementRoutes = require('./announcement.routes');
+const { calendarRouter, holidayRouter } = require('./calendar.routes');
+const documentRoutes = require('./document.routes');
+const reportRoutes = require('./report.routes');
 
 // Health check (no login needed)
 router.use('/health', healthRoutes);
@@ -40,5 +44,18 @@ router.use('/analytics', analyticsRoutes);
 
 // Audit log (Super Admin only)
 router.use('/audit', auditLogRoutes);
+
+// Company announcements
+router.use('/announcements', announcementRoutes);
+
+// Leave calendar and public holidays
+router.use('/calendar', calendarRouter);
+router.use('/holidays', holidayRouter);
+
+// Employee documents (private storage)
+router.use('/documents', documentRoutes);
+
+// Reports (admin only): attendance, leave, employee directory
+router.use('/reports', reportRoutes);
 
 module.exports = router;

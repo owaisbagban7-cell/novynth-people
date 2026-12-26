@@ -75,45 +75,50 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  notifications  Notification[]
-  auditLogs      AuditLog[]
-  leavesApproved LeaveRequest[] @relation("ApprovedBy")
+  notifications     Notification[]
+  auditLogs         AuditLog[]
+  leavesApproved    LeaveRequest[]     @relation("ApprovedBy")
+  announcements     Announcement[]
+  announcementReads AnnouncementRead[]
+  uploadedDocuments Document[]
 
   @@index([role])
 }
 
 model Department {
-  id          Int       @id @default(autoincrement())
-  name        String    @unique
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
   description String?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  employees   Employee[]
+  employees         Employee[]
+  announcementLinks AnnouncementDepartment[]
 
   @@index([name])
 }
 
 model Employee {
-  id               Int             @id @default(autoincrement())
-  employeeId       String          @unique // e.g. EMP0001 (auto-generated)
+  id               Int              @id @default(autoincrement())
+  employeeId       String           @unique // e.g. EMP0001 (auto-generated)
   firstName        String
   lastName         String
-  email            String          @unique
+  email            String           @unique
   phone            String
   departmentId     Int?
-  department       Department?     @relation(fields: [departmentId], references: [id])
+  department       Department?      @relation(fields: [departmentId], references: [id])
   jobTitle         String
   employmentType   EmploymentType
   joiningDate      DateTime
   employmentStatus EmploymentStatus @default(ACTIVE)
-  workLocation     WorkLocation    @default(ON_SITE)
+  workLocation     WorkLocation     @default(ON_SITE)
   profileImage     String?
-  createdAt        DateTime        @default(now())
-  updatedAt        DateTime        @updatedAt
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
 
   attendances   Attendance[]
   leaveRequests LeaveRequest[]
+  documents     Document[]
   user          User?
 
   @@index([departmentId])
@@ -137,18 +142,18 @@ model Attendance {
 }
 
 model LeaveRequest {
-  id           Int       @id @default(autoincrement())
+  id           Int         @id @default(autoincrement())
   employeeId   Int
-  employee     Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employee     Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   leaveType    LeaveType
   startDate    DateTime
   endDate      DateTime
   reason       String?
   status       LeaveStatus @default(PENDING)
   approvedById Int?
-  approvedBy   User?      @relation("ApprovedBy", fields: [approvedById], references: [id])
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  approvedBy   User?       @relation("ApprovedBy", fields: [approvedById], references: [id])
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
 
   @@index([employeeId])
   @@index([status])
@@ -181,4 +186,101 @@ model AuditLog {
 
   @@index([entity])
   @@index([createdAt])
+}
+
+// ───────────── Announcements ─────────────
+
+enum AnnouncementAudience {
+  ALL
+  DEPARTMENTS
+}
+
+model Announcement {
+  id          Int                  @id @default(autoincrement())
+  title       String
+  body        String               @db.Text
+  audience    AnnouncementAudience @default(ALL)
+  publishAt   DateTime             @default(now())
+  expiresAt   DateTime?
+  archived    Boolean              @default(false)
+  createdById Int?
+  createdBy   User?                @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  departments AnnouncementDepartment[]
+  reads       AnnouncementRead[]
+
+  @@index([archived, publishAt])
+}
+
+// Which departments an announcement is for (only used when audience = DEPARTMENTS)
+model AnnouncementDepartment {
+  announcementId Int
+  departmentId   Int
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  department     Department   @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@id([announcementId, departmentId])
+  @@index([departmentId])
+}
+
+// Who has read which announcement
+model AnnouncementRead {
+  announcementId Int
+  userId         Int
+  readAt         DateTime     @default(now())
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([announcementId, userId])
+  @@index([userId])
+}
+
+// ───────────── Public holidays ─────────────
+
+model Holiday {
+  id        Int      @id @default(autoincrement())
+  date      DateTime @unique @db.Date
+  name      String
+  createdAt DateTime @default(now())
+}
+
+// ───────────── Documents ─────────────
+
+enum DocumentCategory {
+  CONTRACT
+  IDENTITY
+  CERTIFICATE
+  POLICY
+  OFFER_LETTER
+  OTHER
+}
+
+enum DocumentStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+model Document {
+  id           Int              @id @default(autoincrement())
+  title        String
+  category     DocumentCategory @default(OTHER)
+  status       DocumentStatus   @default(ACTIVE)
+  // null = company-wide (for example a policy); otherwise the document belongs to one employee
+  employeeId   Int?
+  employee     Employee?        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  fileName     String
+  mimeType     String
+  sizeBytes    Int
+  // Random name of the file inside the private storage folder (never shown to users)
+  storageName  String           @unique
+  uploadedById Int?
+  uploadedBy   User?            @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@index([employeeId])
+  @@index([category])
+  @@index([status])
 }
