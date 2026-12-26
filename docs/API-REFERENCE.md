@@ -43,7 +43,7 @@ Base address during development: `http://localhost:4000/api`
 | Method | Path | Who | Body / notes |
 |---|---|---|---|
 | POST | `/auth/login` | Anyone | `{ "email", "password" }` → `{ user, token }` |
-| POST | `/auth/register` | Anyone | Creates a login account |
+| POST | `/auth/register` | Anyone | Creates an Employee login account. Any role sent in the request is ignored |
 | POST | `/auth/logout` | Logged in | Records the logout in the audit log |
 | GET | `/auth/me` | Logged in | Returns the current user |
 
@@ -179,3 +179,67 @@ $login = Invoke-RestMethod -Uri http://localhost:4000/api/auth/login -Method Pos
 $headers = @{ Authorization = "Bearer $($login.data.token)" }
 Invoke-RestMethod -Uri http://localhost:4000/api/analytics/dashboard -Headers $headers
 ```
+
+---
+
+## Announcements
+
+Company news. Admins publish, edit and archive. Employees read the ones meant for them.
+
+| Method | Address | Who | What it does |
+|---|---|---|---|
+| GET | `/announcements?page&limit&status` | Anyone logged in | Admins: filter by `status` (`active`, `scheduled`, `expired`, `archived`, `all`). Employees: only live announcements for them |
+| POST | `/announcements` | Admin | Publish. Body: `title`, `body`, `audience` (`ALL` or `DEPARTMENTS`), `departmentIds` (required for DEPARTMENTS), optional `publishAt` and `expiresAt` |
+| PUT | `/announcements/:id` | Admin | Edit any field, including `archived: true/false` |
+| POST | `/announcements/:id/read` | Anyone who can see it | Marks it as read for you. Safe to call twice |
+
+Each item includes `readByMe`, `readCount` (admins), `departments`, `publishAt`, `expiresAt` and `archived`.
+Publishing a live announcement also creates a notification for each person it targets.
+
+Example request body:
+```json
+{ "title": "Office closed on Friday", "body": "Maintenance day.", "audience": "ALL" }
+```
+
+---
+
+## Calendar and Holidays
+
+| Method | Address | Who | What it does |
+|---|---|---|---|
+| GET | `/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD&departmentId` | Anyone logged in | Holidays and leave in the range. Admins see everyone's leave. Employees see only their own. Range can be at most one year |
+| GET | `/holidays?from&to` | Anyone logged in | Holidays in the range |
+| POST | `/holidays` | Admin | Body: `date` (YYYY-MM-DD) and `name`. One holiday per date (409 if it already exists) |
+| DELETE | `/holidays/:id` | Admin | Removes a holiday |
+
+---
+
+## Documents
+
+Private employee and company files. Files are stored in a folder the web cannot reach.
+
+| Method | Address | Who | What it does |
+|---|---|---|---|
+| GET | `/documents?page&limit&category&employeeId&status` | Anyone logged in | Admins: all documents (default: active). Employees: their own documents and active company-wide policies |
+| POST | `/documents` | Admin | Upload. Body: `title`, `category`, `employeeId` (or `null` for company-wide), `fileName`, `mimeType` (`application/pdf`, `image/png`, `image/jpeg`), `contentBase64` |
+| GET | `/documents/:id/download` | Anyone with permission | Returns the file as an attachment. Logged in the audit log |
+| PUT | `/documents/:id` | Admin | Edit `title` or `category`, or set `archived: true/false` |
+
+Categories: `CONTRACT`, `IDENTITY`, `CERTIFICATE`, `POLICY`, `OFFER_LETTER`, `OTHER`.
+Limits: 5 MB per file. The file's contents must match its type (for example, a PDF must start with `%PDF`). Otherwise the upload is refused with 400.
+
+---
+
+## Reports
+
+Admin only. Each report returns `columns`, `rows`, `summary` and a short `note`.
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/reports/attendance?from&to&departmentId` | One row per employee: present, late, half day, absent, on leave, attendance rate |
+| GET | `/reports/leave?from&to&departmentId` | One row per leave request in the period, with days and status |
+| GET | `/reports/employees?departmentId` | The current employee directory. The dates do not apply |
+
+Add `&format=csv` to any of these to download a spreadsheet file (UTF-8 with a byte-order mark, so Excel shows names correctly).
+Attendance rate = (present + late + half days × 0.5) ÷ (those + absent). Approved leave is not counted as absence.
+

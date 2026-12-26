@@ -184,3 +184,53 @@ Expect to explain trade-offs: for example, the choice of local storage for token
 | What is an environment variable? | A setting provided from outside the code, such as a port or password |
 | What is idempotency? | Doing the same request twice has the same effect as doing it once |
 | Why use `const` by default? | It prevents accidental reassignment, which makes code easier to trust |
+
+---
+
+## 10. Newer modules: questions and answers
+
+**Why are uploaded documents not in the public web folder?**
+Anything in a public folder can be guessed or shared as a link, and anyone with the link can open it.
+Here the files live in `backend/storage`, which the web server never serves. The only way to get a file
+is the download route, which checks the user's permissions first and writes an audit log entry.
+
+**How do you stop someone uploading a harmful file by renaming it?**
+The server checks the file's first bytes (its "magic number"). A PDF must start with `%PDF`, a PNG with
+the PNG signature, a JPEG with `FF D8 FF`. The file name and the declared type alone are not trusted.
+Files over 5 MB are refused, and stored files get random names so the original name is never used on disk.
+
+**Why does the upload route accept a bigger request than the rest of the API?**
+The file is sent as base64 text inside JSON, which makes it about a third larger. The route-level limit
+(8 MB) is set only on `/api/documents`. The general limit stays at 10 KB, so most of the API is protected
+against large request bodies. The employee CSV import has its own 1 MB limit.
+
+**Why do holidays and leave use different date handling?**
+Holidays are plain calendar dates, so they are stored at UTC midnight and never shift when the server's
+time zone changes. Leave dates were already stored as local midnight by the leave module, so the calendar
+reads them the same way. Mixing the two would shift a holiday by a day, so each is handled on its own terms.
+
+**How is attendance rate calculated?**
+Present and late count as worked days, half days count as half, and absent counts against the rate.
+Approved leave is not treated as absence. Days with no record are not counted at all. The report prints
+this definition under the table, so the number is never a mystery.
+
+**Why does sign-up ignore a role field?**
+Anyone can call a public endpoint. If it accepted a role, a visitor could create a Super Admin account.
+The fix is in the validation rules and the service: public sign-up always creates an Employee, and admin
+roles can only be set by an existing admin or a seed script.
+
+**Who gets notified about an announcement?**
+When an announcement goes live at the moment it is published, the system creates a notification for every
+person it targets: everyone for "All staff", or the members of the chosen departments. Scheduled
+announcements do not create notifications later. That is a known limitation, and a scheduled job would
+fix it.
+
+**Why is the report export a UTF-8 file with a byte-order mark?**
+Excel opens a CSV file using the system's default encoding unless the file says otherwise. The three
+invisible bytes at the start tell Excel the file is UTF-8, so names such as Aarav or Bagban display
+correctly instead of as garbled characters.
+
+**What would you improve next?**
+Scheduled notifications, leave balances and policies (accrual and carry-forward), PDF exports, employee
+self-service for documents, real-time updates instead of 30-second polling, and secure HTTP-only cookies
+in place of storing the token in the browser.

@@ -192,3 +192,54 @@ If a row has a problem, the import still saves the good rows and lists the bad o
 - **Seed**: sample data loaded for testing.
 - **Terminal**: a text window where you type commands.
 - **Validation (Zod)**: checking that incoming data has the right shape before using it.
+
+---
+
+## Part 11: What's new, and how to update your copy
+
+The project now includes these features: Announcements, Calendar with holidays, Documents, Reports,
+a light theme (dark is still available), a collapsible sidebar, and a help dialog.
+
+### Updating an existing copy (PowerShell)
+
+Do this after copying new files into your project folder.
+
+1. **Stop both servers.** In each terminal window, press Ctrl+C.
+2. **Apply database changes.** Run these in the backend folder:
+   ```
+   cd C:\novynth-people\backend
+   npm install
+   npx prisma migrate dev
+   ```
+   The command lists any new migration folders it applies. It keeps your data.
+   Ignore any "Update available" box about Prisma. The project uses version 5.22 on purpose.
+3. **Start the backend:** `npm run dev`. Wait for "listening on port 4000".
+4. **Start the frontend** in its own window: `cd C:\novynth-people\frontend`, then `npm run dev`.
+
+### Adding the named people with logins
+
+This runs once, or again after you edit the list in `backend\prisma\add-people.js`.
+It is safe to re-run: existing people are updated, not duplicated.
+
+```
+cd C:\novynth-people\backend
+node prisma/add-people.js
+```
+
+### Where your uploaded documents are kept
+
+Uploaded files are saved in `backend\storage\documents`. The folder is created automatically
+the first time the backend starts. It is excluded from GitHub on purpose, so employee files
+never leave your computer.
+
+### Checking that everything works
+
+- **Admin login:** Announcements, Calendar, Documents and Reports appear in the sidebar. Audit Log appears only for the Super Admin.
+- **Employee login** (for example Diya Patel): Reports is not shown. Her own documents and the calendar appear.
+- **Light and dark:** use the sun/moon button at the top right. Your choice is remembered.
+
+### If something goes wrong
+
+- **"Cannot find module" after an update:** run `npm install` again in the backend folder.
+- **"Table does not exist" or a similar database error:** run `npx prisma migrate dev` again, then restart the backend.
+- **Any other error:** copy the red text from the terminal and check the Troubleshooting section above first.
