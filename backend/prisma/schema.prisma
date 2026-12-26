@@ -1,0 +1,184 @@
+// prisma/schema.prisma
+// The DATABASE DESIGN. Think of this as the blueprint of our filing cabinet.
+// Prisma reads this file and creates the real MySQL tables for us.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────── Enums (fixed lists of allowed values) ─────────────
+
+enum Role {
+  SUPER_ADMIN
+  HR_ADMIN
+  EMPLOYEE
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERN
+}
+
+enum EmploymentStatus {
+  ACTIVE
+  PROBATION
+  ON_LEAVE
+  TERMINATED
+}
+
+enum WorkLocation {
+  ON_SITE
+  REMOTE
+  HYBRID
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  HALF_DAY
+  LEAVE
+}
+
+enum LeaveType {
+  ANNUAL
+  SICK
+  PERSONAL
+  MATERNITY
+  UNPAID
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ───────────── Tables (models) ─────────────
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  role         Role      @default(EMPLOYEE)
+  employeeId   Int?      @unique
+  employee     Employee? @relation(fields: [employeeId], references: [id])
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+  leavesApproved LeaveRequest[] @relation("ApprovedBy")
+
+  @@index([role])
+}
+
+model Department {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  employees   Employee[]
+
+  @@index([name])
+}
+
+model Employee {
+  id               Int             @id @default(autoincrement())
+  employeeId       String          @unique // e.g. EMP0001 (auto-generated)
+  firstName        String
+  lastName         String
+  email            String          @unique
+  phone            String
+  departmentId     Int?
+  department       Department?     @relation(fields: [departmentId], references: [id])
+  jobTitle         String
+  employmentType   EmploymentType
+  joiningDate      DateTime
+  employmentStatus EmploymentStatus @default(ACTIVE)
+  workLocation     WorkLocation    @default(ON_SITE)
+  profileImage     String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  attendances   Attendance[]
+  leaveRequests LeaveRequest[]
+  user          User?
+
+  @@index([departmentId])
+  @@index([employmentStatus])
+  @@index([lastName])
+}
+
+model Attendance {
+  id         Int              @id @default(autoincrement())
+  employeeId Int
+  employee   Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date       DateTime
+  status     AttendanceStatus @default(PRESENT)
+  checkIn    DateTime?
+  checkOut   DateTime?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@unique([employeeId, date])
+  @@index([date])
+}
+
+model LeaveRequest {
+  id           Int       @id @default(autoincrement())
+  employeeId   Int
+  employee     Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveType    LeaveType
+  startDate    DateTime
+  endDate      DateTime
+  reason       String?
+  status       LeaveStatus @default(PENDING)
+  approvedById Int?
+  approvedBy   User?      @relation("ApprovedBy", fields: [approvedById], references: [id])
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([employeeId])
+  @@index([status])
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String   @default("INFO")
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+}
+
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  userId      Int?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action      String
+  entity      String
+  entityId    Int?
+  description String?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+
+  @@index([entity])
+  @@index([createdAt])
+}
